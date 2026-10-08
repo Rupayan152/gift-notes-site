@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gift Notes</title>
+<meta name="description" content="Remember every birthday, keep gift ideas for each person, and build a story collage that is ready on the day.">
+<meta name="theme-color" content="#b3164c">
+<meta property="og:title" content="Gift Notes">
+<meta property="og:description" content="Remember every birthday, keep gift ideas, and build a story collage that is ready on the day.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#f3f5f8;--surface:#fcfcfd;--fg:#161f2a;--muted:#5b6a79;--line:#d9e0e7;--accent:#b3164c;--rose:#b3164c;--violet:#7e22ce;--sky:#0369a1;--lime:#4d7c0f}
+@media (prefers-color-scheme: dark){:root{--bg:#0f161d;--surface:#18212b;--fg:#e7edf3;--muted:#95a4b3;--line:#2b3844;--accent:#ff6e97;--rose:#ff6e97;--violet:#c084fc;--sky:#38bdf8;--lime:#a3e635;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:17px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(60% 40% at 10% 0%,color-mix(in srgb,var(--rose) 22%,transparent),transparent 70%),radial-gradient(50% 35% at 90% 5%,color-mix(in srgb,var(--sky) 20%,transparent),transparent 70%),var(--bg);background-repeat:no-repeat}
+main{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 40px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.hero img{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 32px color-mix(in srgb,var(--rose) 35%,transparent)}
+h1{font-size:44px;line-height:1.02;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin:10px 0 0;color:var(--muted);font-size:19px;max-width:44ch}
+.badge{display:inline-block;margin-top:16px;padding:8px 16px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.card b{display:flex;align-items:center;gap:10px;font-size:18px}
+.card b i{width:12px;height:12px;border-radius:999px;background:var(--c);flex:none}
+.card p{margin:6px 0 0;color:var(--muted);font-size:15px}
+footer{margin-top:40px;display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+a{color:var(--accent)}
+@media (max-width:640px){.hero{grid-template-columns:1fr}.hero img{width:88px;height:88px;border-radius:20px}h1{font-size:36px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <img src="icons/icon-512.png" alt="Gift Notes app icon">
+    <div>
+      <h1>Gift Notes</h1>
+      <p class="lead">Remember every birthday, keep gift ideas the moment you hear them, and build a story collage that is ready to post on the day.</p>
+      <span class="badge">Coming soon to the App Store</span>
+    </div>
+  </section>
+  <section class="grid">
+    <div class="card" style="--c:var(--rose)"><b><i></i>Every occasion</b><p>Birthdays, anniversaries, graduations, weddings, new jobs and your own custom days, with reminders a week before, the day before and on the day.</p></div>
+    <div class="card" style="--c:var(--violet)"><b><i></i>Gift ideas that stick</b><p>Save ideas as you hear them, mark gifts as given, and never repeat one.</p></div>
+    <div class="card" style="--c:var(--sky)"><b><i></i>Story collages</b><p>Add photos over the year. Polaroid frames, instant-film filters and confetti turn them into a story ready for Instagram.</p></div>
+    <div class="card" style="--c:var(--lime)"><b><i></i>Private by design</b><p>No account, no ads, no tracking. Everything stays on your iPhone.</p></div>
+  </section>
+  <footer>
+    <a href="privacy.html">Privacy policy</a>
+    <a href="support.html">Support</a>
+    <span>Contact: <a href="mailto:killuaroy152@gmail.com">killuaroy152@gmail.com</a></span>
+  </footer>
+</main>
+</body>
+</html>
