@@ -523,7 +523,7 @@ $('#sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('#q').value=b.
   if(sample){$('#ask').hidden=false;$('#askMsg').textContent='Any traditional, folk or classical tune works.'}
 })();
 if(!(window.claude&&window.claude.use)){$('#askMsg').textContent='Ask Claude in chat for a song code, then paste it at the bottom.';}
-if(inFrame)$('#tipTxt').textContent='Stand your phone on the music rest. Each note waits at the line until it hears you play it. If the mic is blocked here, tap the keys on screen.';
+if(inFrame&&!/github\.io$/.test(location.hostname))$('#tipTxt').innerHTML='Claude blocks the mic here. To play your real piano, <a href="https://rupayan152.github.io/gift-notes-site/note-rain/" target="_blank" rel="noopener" style="color:#7ee2b8;font-weight:800">open Note Rain in your browser</a>.';
 
 syncOpt();
 const prev=store.get('last',null);
