@@ -91,6 +91,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
       <div class="btns">
         <button class="big" id="goBtn">Play</button>
         <div class="row2"><button class="ghost" id="demoBtn">Watch demo</button><button class="ghost" id="pickBtn">Other song</button></div>
+        <a class="ghost" id="pianoLink" href="#" target="_blank" rel="noopener" hidden style="border-color:var(--mint);color:var(--mint)">Play it on my real piano</a>
       </div>
       <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="tipTxt">Stand your phone on the music rest. Each note waits at the line until it hears you play it.</span></div>
     </div>
@@ -102,6 +103,22 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
       <p class="muted" id="dSub"></p>
       <div class="stats"><div><b id="dNotes">0</b><small>notes</small></div><div><b id="dMiss">0</b><small>wrong keys</small></div><div><b id="dBest">0</b><small>best streak</small></div></div>
       <div class="btns"><button class="big" id="againBtn">Play again</button><button class="ghost" id="newBtn">New song</button></div>
+    </div>
+  </div>
+  <div id="comp" class="ov" hidden>
+    <div class="card">
+      <div class="notes3"><i></i><i></i><i></i><i></i><i></i></div>
+      <h2>Writing it out…</h2>
+      <p class="muted" id="compT"></p>
+      <div class="btns"><button class="ghost" id="compX">Cancel</button></div>
+    </div>
+  </div>
+  <div id="hand" class="ov" hidden>
+    <div class="card">
+      <div class="notes3"><i></i><i></i><i></i><i></i><i></i></div>
+      <h2 id="handT">Song</h2>
+      <p class="muted">Claude writes this one for you. It opens Note Rain in Claude, writes the song, then a button sends it back here to your piano.</p>
+      <div class="btns"><a class="big" id="handGo" href="#" target="_blank" rel="noopener">Have Claude write it</a><button class="ghost" id="handX">Not now</button></div>
     </div>
   </div>
   <div id="toast" class="toast" hidden></div>
@@ -131,6 +148,19 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
 .song small{color:var(--dim);font-size:13px}
 .song.on{border-color:var(--pink)}
 details{margin-top:20px}
+.find{width:100%;height:46px;border-radius:23px;border:1.5px solid var(--line);background:#160f2d;color:var(--ink);font:700 16px Nunito,sans-serif;padding:0 18px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:none}
+.cats button{flex:none;height:38px;padding:0 15px;border-radius:19px;border:1.5px solid var(--line);font-size:14px;font-weight:800;color:var(--soft)}
+.cats button[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#21153d}
+.mk{display:flex;align-items:center;gap:5px;color:var(--mint);font-size:12px;font-weight:800}
+.mk svg{width:13px;height:13px}
+.song.make{border-style:dashed}
+.notes3{display:flex;gap:10px;justify-content:center;height:56px;align-items:flex-end;margin-bottom:8px}
+.notes3 i{width:16px;border-radius:8px;animation:bob 1s ease-in-out infinite}
+.notes3 i:nth-child(1){background:#ff8fab;height:30px}.notes3 i:nth-child(2){background:#ffc46b;height:44px;animation-delay:.15s}.notes3 i:nth-child(3){background:#7ee2b8;height:24px;animation-delay:.3s}.notes3 i:nth-child(4){background:#7cc4ff;height:38px;animation-delay:.45s}.notes3 i:nth-child(5){background:#b49bff;height:28px;animation-delay:.6s}
+@keyframes bob{50%{transform:translateY(-14px)}}
+a.ghost,a.big{display:grid;place-items:center;text-decoration:none;color:inherit}
+a.big{color:#2b1846}
 summary{cursor:pointer;color:var(--soft);font-weight:800;padding:8px 0}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .opt span small{display:block;color:var(--dim);font-size:13px}
@@ -150,8 +180,11 @@ input[type=range]{width:140px;accent-color:var(--pink);height:32px}
   <p id="askMsg" class="muted"></p>
   <div id="sugg" class="sugg"></div>
   <div id="mineWrap" hidden><h3>Your songs</h3><div id="mineList" class="list"></div></div>
-  <h3>Classics</h3>
+  <h3>Song library</h3>
+  <input id="find" class="find" type="search" placeholder="Search songs" autocomplete="off">
+  <div id="cats" class="cats"></div>
   <div id="list" class="list"></div>
+  <p class="muted" style="margin-top:14px">Songs marked “Claude writes it” are written out for you when you tap them. Only old public-domain tunes are included, since modern songs’ melodies are copyrighted.</p>
   <details id="codeBox"><summary>Have a song code?</summary>
     <textarea id="code" placeholder="Jingle Bells | 120 | E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><p class="muted">Title | tempo | notes. C4 is middle C, :2 means 2 beats.</p><button class="small" id="codeGo">Load</button></div>
@@ -181,19 +214,64 @@ const rgba=(h,a)=>{const[r,g,b]=hex(h);return`rgba(${r},${g},${b},${a})`};
 const mix=(a,b,k)=>{const A=hex(a),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`};
 
 const SONGS=[
-{t:'Twinkle Twinkle Little Star',by:'Traditional',bpm:100,lvl:1,n:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'},
-{t:'Mary Had a Little Lamb',by:'Traditional',bpm:110,lvl:1,n:'E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4'},
-{t:'Hot Cross Buns',by:'Traditional',bpm:100,lvl:1,n:'E4 D4 C4:2 E4 D4 C4:2 C4:.5 C4:.5 C4:.5 C4:.5 D4:.5 D4:.5 D4:.5 D4:.5 E4 D4 C4:2'},
-{t:'Ode to Joy',by:'Beethoven',bpm:110,lvl:2,n:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'},
-{t:'Jingle Bells',by:'James Lord Pierpont',bpm:130,lvl:2,n:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 G4 G4 F4 D4 C4:4'},
-{t:'Happy Birthday',by:'Mildred & Patty Hill',bpm:100,lvl:2,n:'G4:.75 G4:.25 A4 G4 C5 B4:2 G4:.75 G4:.25 A4 G4 D5 C5:2 G4:.75 G4:.25 G5 E5 C5 B4 A4:2 F5:.75 F5:.25 E5 C5 D5 C5:3'},
-{t:'Frère Jacques',by:'Traditional',bpm:110,lvl:1,n:'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2'},
-{t:'Silent Night',by:'Franz Gruber',bpm:90,lvl:2,n:'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5:1.5 G4:.5 E4 G4:1.5 F4:.5 D4 C4:4'},
-{t:'We Wish You a Merry Christmas',by:'Traditional',bpm:120,lvl:2,n:'G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:3'},
-{t:'Brahms’ Lullaby',by:'Johannes Brahms',bpm:96,lvl:2,n:'E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5 B4:1.5 A4:.5 A4 G4 D4:.5 E4:.5 F4 D4 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4:.5 A4:.5 G4 B4 C5:3'},
-{t:'Amazing Grace',by:'Traditional',bpm:90,lvl:2,n:'G3 C4:2 E4:.5 C4:.5 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4:.5 C4:.5 E4:2 D4 G4:3 E4 G4:2 E4:.5 C4:.5 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4:.5 C4:.5 E4:2 D4 C4:3'},
-{t:'Für Elise (opening)',by:'Beethoven',bpm:80,lvl:3,n:'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 C5:.5 B4:.5 A4:3'}
+{c:'Kids',t:'Twinkle Twinkle Little Star',by:'Traditional',bpm:100,n:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'},
+{c:'Kids',t:'Mary Had a Little Lamb',by:'Traditional',bpm:110,n:'E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4'},
+{c:'Kids',t:'Hot Cross Buns',by:'Traditional',bpm:100,n:'E4 D4 C4:2 E4 D4 C4:2 C4:.5 C4:.5 C4:.5 C4:.5 D4:.5 D4:.5 D4:.5 D4:.5 E4 D4 C4:2'},
+{c:'Kids',t:'Frère Jacques',by:'Traditional',bpm:110,n:'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2'},
+{c:'Kids',t:'Row, Row, Row Your Boat',by:'Traditional',bpm:100,n:'C4:1.5 C4:1.5 C4 D4:.5 E4:1.5 E4 D4:.5 E4 F4:.5 G4:3 C5:.5 C5:.5 C5:.5 G4:.5 G4:.5 G4:.5 E4:.5 E4:.5 E4:.5 C4:.5 C4:.5 C4:.5 G4 F4:.5 E4 D4:.5 C4:3'},
+{c:'Kids',t:'London Bridge',by:'Traditional',bpm:110,n:'G4:1.5 A4:.5 G4 F4 E4 F4 G4:2 D4 E4 F4:2 E4 F4 G4:2 G4:1.5 A4:.5 G4 F4 E4 F4 G4:2 D4:2 G4:2 E4 C4:3'},
+{c:'Kids',t:'Old MacDonald Had a Farm',by:'Traditional',bpm:120,n:'G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4:.5 D4:.5 G4 G4 G4 D4:.5 D4:.5 G4 G4 G4:2 G4:.5 G4:.5 G4 G4:.5 G4:.5 G4 G4:.5 G4:.5 G4:.5 G4:.5 G4 G4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3'},
+{c:'Kids',t:'Itsy Bitsy Spider',by:'Traditional',bpm:110,n:'G3:.5 C4 C4:.5 C4 D4:.5 E4:1.5 E4 D4:.5 C4 D4:.5 E4 C4:2 E4:1.5 E4 F4:.5 G4:3 G4 F4:.5 E4 F4:.5 G4 E4:2 C4:1.5 C4 D4:.5 E4:3 E4 D4:.5 C4 D4:.5 E4 C4:2 G3:.5 G3 G3:.5 C4 C4:.5 C4 D4:.5 E4:1.5 E4 D4:.5 C4 D4:.5 E4 C4:3'},
+{c:'Kids',t:'Baa Baa Black Sheep',by:'Traditional',bpm:100,n:'C4 C4 G4 G4 A4:.5 A4:.5 A4:.5 A4:.5 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4:.5 G4:.5 F4 F4 E4 E4:.5 E4:.5 D4:2 G4 G4:.5 G4:.5 F4:.5 F4:.5 F4 E4 E4:.5 E4:.5 D4:2 C4 C4 G4 G4 A4:.5 A4:.5 A4:.5 A4:.5 G4:2 F4 F4 E4 E4 D4 D4 C4:2'},
+{c:'Kids',t:'The Wheels on the Bus',by:'Traditional',bpm:115,n:'C4 F4 F4:.5 F4:.5 F4 A4 C5 A4 F4:2 G4 E4 C4:2 C5 A4 F4:2 C4 F4 F4:.5 F4:.5 F4 A4 C5 A4 F4:2 G4:2 C4:2 F4:3'},
+{c:'Kids',t:'Pop Goes the Weasel',by:'Traditional',bpm:100,n:'C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:1.5 C4 G3:.5 C4 C4:.5 D4 D4:.5 E4:.5 G4:.5 E4:.5 C4:1.5 A4:1.5 D4 F4:.5 E4:1.5 C4:1.5'},
+{c:'Kids',t:'This Old Man',by:'Traditional',bpm:115,n:'G4 E4 G4:2 G4 E4 G4:2 A4 G4 F4 E4 D4 E4 F4:2 E4 F4 G4 C4 C4 C4:.5 C4:.5 C4 D4 E4 F4 G4:2 G4 D4 D4 F4 E4 D4 C4:3'},
+{c:'Kids',t:'Lightly Row',by:'Traditional',bpm:110,n:'G4 E4 E4:2 F4 D4 D4:2 C4 D4 E4 F4 G4 G4 G4:2 G4 E4 E4:2 F4 D4 D4:2 C4 E4 G4 G4 C4:4'},
+{c:'Kids',t:'Skip to My Lou',by:'Traditional',bpm:120,n:'E4:.5 E4:.5 C4 E4:.5 E4:.5 G4:2 D4:.5 D4:.5 B3 D4:.5 D4:.5 F4:2 E4:.5 E4:.5 C4 E4:.5 E4:.5 G4:2 D4 E4:.5 F4:.5 E4 D4 C4:2'},
+{c:'Holiday',t:'Jingle Bells',by:'James Lord Pierpont',bpm:130,n:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 G4 G4 F4 D4 C4:4'},
+{c:'Holiday',t:'Silent Night',by:'Franz Gruber',bpm:90,n:'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5:1.5 G4:.5 E4 G4:1.5 F4:.5 D4 C4:4'},
+{c:'Holiday',t:'We Wish You a Merry Christmas',by:'Traditional',bpm:120,n:'G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:3'},
+{c:'Holiday',t:'Joy to the World',by:'Handel / Mason',bpm:100,n:'C5 B4:.75 A4:.25 G4:1.5 F4:.5 E4 D4 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:3 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 G4:.75 F4:.25 E4:.5 E4:.5 E4:.5 E4:.5 E4:.25 F4:.25 G4:1.5 F4:.25 E4:.25 D4:.5 D4:.5 D4:.5 D4:.25 E4:.25 F4:1.5 E4:.25 D4:.25 C4:.5 C5 A4:.5 G4:.75 F4:.25 E4:.5 F4:.5 E4 D4 C4:2'},
+{c:'Holiday',t:'Deck the Halls',by:'Traditional Welsh',bpm:120,n:'G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2 G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2 D4:1.5 E4:.5 F4 D4 E4:1.5 F4:.5 G4 D4 E4:.5 F4:.5 G4 A4:.5 B4:.5 C5 B4 A4 G4:2 G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4 D4 C4:2'},
+{c:'Holiday',t:'O Christmas Tree',by:'Traditional German',bpm:96,n:'G3 C4:.75 C4:.25 C4:1.5 D4:.5 E4:.75 E4:.25 E4:1.5 E4:.5 D4:.5 E4:.5 F4 B3 D4 C4:2 G4:.5 G4:.5 E4:.5 A4:1.5 G4:.5 G4:.5 F4:.5 F4:1.5 F4:.5 F4:.5 D4:.5 G4:1.5 F4:.5 F4:.5 E4:.5 E4:2 G3 C4:.75 C4:.25 C4:1.5 D4:.5 E4:.75 E4:.25 E4:1.5 E4:.5 D4:.5 E4:.5 F4 B3 D4 C4:2'},
+{c:'Holiday',t:'Good King Wenceslas',by:'Traditional',bpm:110,n:'G4 G4 G4 A4 G4 G4 D4:2 E4 D4 E4 F#4 G4:2 G4:2 G4 G4 G4 A4 G4 G4 D4:2 E4 D4 E4 F#4 G4:2 G4:2 D5 C5 B4 A4 B4 A4 G4:2 E4 D4 E4 F#4 G4:2 G4:2 D4 D4 E4 F#4 G4 G4 A4:2 D5 C5 B4 A4 G4:2 C5:2 G4:4'},
+{c:'Holiday',t:'Auld Lang Syne',by:'Traditional Scottish',bpm:90,n:'G3 C4:1.5 C4:.5 C4 E4 D4:1.5 C4:.5 D4 E4:.5 D4:.5 C4:1.5 C4:.5 E4 G4 A4:3 A4 G4:1.5 E4:.5 E4 C4 D4:1.5 C4:.5 D4 E4:.5 D4:.5 C4:1.5 A3:.5 A3 G3 C4:3'},
+{c:'Folk',t:'Oh! Susanna',by:'Stephen Foster',bpm:120,n:'C4:.5 D4:.5 E4 G4 G4:1.5 A4:.5 G4 E4 C4:1.5 D4:.5 E4 E4 D4 C4 D4:3 C4:.5 D4:.5 E4 G4 G4:1.5 A4:.5 G4 E4 C4:1.5 D4:.5 E4 E4 D4 D4 C4:3'},
+{c:'Folk',t:'Greensleeves',by:'Traditional English',bpm:90,n:'A4:.5 C5 D5:.5 E5:.75 F5:.25 E5:.5 D5 B4:.5 G4:.75 A4:.25 B4:.5 C5 A4:.5 A4:.75 G#4:.25 A4:.5 B4 G#4:.5 E4 A4:.5 C5 D5:.5 E5:.75 F5:.25 E5:.5 D5 B4:.5 G4:.75 A4:.25 B4:.5 C5:.75 B4:.25 A4:.5 G#4:.75 F#4:.25 G#4:.5 A4:2.5'},
+{c:'Folk',t:'When the Saints Go Marching In',by:'Traditional',bpm:130,n:'C4 E4 F4 G4:4 C4 E4 F4 G4:4 C4 E4 F4 G4:2 E4:2 C4:2 E4:2 D4:4 E4 E4 D4 C4:3 C4 E4:2 G4:2 G4 F4:3 E4 F4 G4:2 E4:2 C4:2 D4:2 C4:4'},
+{c:'Folk',t:'Michael, Row the Boat Ashore',by:'Traditional',bpm:100,n:'C4 E4 G4:1.5 E4:.5 G4 A4 G4:2 E4 G4 A4:2 G4:2 E4 G4 G4:1.5 E4:.5 F4 E4 D4:2 C4 D4 E4:1.5 D4:.5 C4:3'},
+{c:'Folk',t:'Camptown Races',by:'Stephen Foster',bpm:120,n:'G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 E4:.5 D4:1.5 E4:.5 D4:1.5 G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 D4:.5 E4:.5 D4:.5 C4:1.5 C4:.75 C4:.25 E4:.5 G4:.5 C5:2 A4:.75 A4:.25 C5:.5 A4:.5 G4:2 E4:.5 G4:.5 G4:.5 E4:.5 G4:.5 G4:.5 E4:.5 G4:.5 A4:.5 G4:.5 E4 D4:.5 E4:.5 D4:.5 C4:1.5'},
+{c:'Folk',t:'Yankee Doodle',by:'Traditional',bpm:120,n:'G4 G4 A4 B4 G4 B4 A4 D4 G4 G4 A4 B4 G4:2 F#4:2 G4 G4 A4 B4 C5 B4 A4 G4 F#4 D4 E4 F#4 G4:2 G4:2 E4:1.5 F#4:.5 E4 D4 E4 F#4 G4:2 D4:1.5 E4:.5 D4 C4 B3:2 D4:2 E4:1.5 F#4:.5 E4 D4 E4 F#4 G4 E4 D4 G4 F#4 A4 G4:2 G4:2'},
+{c:'Folk',t:'Sakura Sakura',by:'Traditional Japanese',bpm:80,n:'A4 A4 B4:2 A4 A4 B4:2 A4 B4 C5 B4 A4 B4:.5 A4:.5 F4:2 E4 C4 E4 F4 E4 E4:.5 C4:.5 B3:2 A4 B4 C5 B4 A4 B4:.5 A4:.5 F4:2 E4 C4 E4 F4 E4 E4:.5 C4:.5 B3:2 A4 A4 B4:2 A4 A4 B4:2 E4 F4 B4:.5 A4:.5 F4 E4:4'},
+{c:'Folk',t:'Korobeiniki (the Tetris tune)',by:'Traditional Russian',bpm:140,n:'E5 B4:.5 C5:.5 D5 C5:.5 B4:.5 A4 A4:.5 C5:.5 E5 D5:.5 C5:.5 B4:1.5 C5:.5 D5 E5 C5 A4 A4:2 R:.5 D5:1.5 F5:.5 A5 G5:.5 F5:.5 E5:1.5 C5:.5 E5 D5:.5 C5:.5 B4 B4:.5 C5:.5 D5 E5 C5 A4 A4:2'},
+{c:'Faith',t:'Amazing Grace',by:'Traditional',bpm:90,n:'G3 C4:2 E4:.5 C4:.5 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4:.5 C4:.5 E4:2 D4 G4:3 E4 G4:2 E4:.5 C4:.5 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4:.5 C4:.5 E4:2 D4 C4:3'},
+{c:'Faith',t:'Jesus Loves Me',by:'William Bradbury',bpm:100,n:'G4 E4 E4 D4 E4 G4 G4:2 A4 A4 C5 A4 A4 G4 G4:2 G4 E4 E4 D4 E4 G4 G4:2 A4 A4 G4 C4 E4 D4 C4:2 G4:2 E4 G4 A4 C5:3 G4:2 E4 C4 E4 D4:3 G4:2 E4 G4 A4 C5:2 A4 G4 C4 E4 D4 C4:3'},
+{c:'Faith',t:'Doxology (Old Hundredth)',by:'Louis Bourgeois',bpm:90,n:'G4:2 G4 F#4 E4 D4 G4 A4 B4:2 B4:2 B4 B4 A4 G4 C5 B4 A4:2 G4:2 A4 B4 A4 G4 E4 F#4 G4:2 D5:2 B4 G4 A4 C5 B4 A4 G4:3'},
+{c:'Classical',t:'Ode to Joy',by:'Beethoven',bpm:110,n:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'},
+{c:'Classical',t:'Für Elise (opening)',by:'Beethoven',bpm:80,n:'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 C5:.5 B4:.5 A4:3'},
+{c:'Classical',t:'Minuet in G',by:'Christian Petzold',bpm:100,n:'D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 F#4 G4:.5 A4:.5 B4:.5 G4:.5 A4:3 D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 A4 B4:.5 A4:.5 G4:.5 F#4:.5 G4:3'},
+{c:'Classical',t:'Canon in D (theme)',by:'Johann Pachelbel',bpm:70,n:'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2'},
+{c:'Classical',t:'Eine kleine Nachtmusik',by:'Mozart',bpm:120,n:'G4 R:.5 D4:.5 G4 R:.5 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:2 C5 R:.5 A4:.5 C5 R:.5 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:2'},
+{c:'Classical',t:'Brahms’ Lullaby',by:'Johannes Brahms',bpm:96,n:'E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5 B4:1.5 A4:.5 A4 G4 D4:.5 E4:.5 F4 D4 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4:.5 A4:.5 G4 B4 C5:3'},
+{c:'Classical',t:'In the Hall of the Mountain King',by:'Edvard Grieg',bpm:110,n:'A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4 D#4:.5 B3:.5 D#4 D4:.5 A#3:.5 D4 A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2'},
+{c:'Classical',t:'Can-Can',by:'Jacques Offenbach',bpm:120,n:'C4 D4:.5 F4:.5 E4:.5 D4:.5 G4 G4 G4:.5 A4:.5 E4:.5 F4:.5 D4 D4 D4:.5 F4:.5 E4:.5 D4:.5 C4:.5 C5:.5 B4:.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 C4 D4:.5 F4:.5 E4:.5 D4:.5 G4 G4 G4:.5 A4:.5 E4:.5 F4:.5 D4 D4 D4:.5 F4:.5 E4:.5 D4:.5 C4:.5 G4:.5 D4:.5 E4:.5 C4:2'},
+{c:'Classical',t:'Turkish March (opening)',by:'Mozart',bpm:90,n:'B4:.25 A4:.25 G#4:.25 A4:.25 C5 D5:.25 C5:.25 B4:.25 C5:.25 E5 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:2'},
+{c:'Classical',t:'Morning Mood',by:'Edvard Grieg',bpm:90,n:'G4 E4 D4 C4 D4 E4 G4 E4 D4 C4 D4:.5 E4:.5 D4:.5 E4:.5 G4 E4 G4 A4 E4 A4 G4 E4 D4 C4:3'},
+{c:'Classical',t:'The Blue Danube',by:'Johann Strauss II',bpm:130,n:'C4 C4 E4 G4 G4:2 G5 G5:2 E5 E5:2 C4 C4 E4 G4 G4:2 G5 G5:2 F5 F5:2 B3 B3 D4 A4 A4:2 A5 A5:2 F5 F5:2 B3 B3 D4 A4 A4:2 A5 A5:2 G5 G5:2'},
+{c:'Classical',t:'Bridal Chorus (Here Comes the Bride)',by:'Richard Wagner',bpm:80,n:'C4 F4:.75 F4:.25 F4:2 C4 G4:.75 E4:.25 F4:2 C4 F4:.75 A#4:.25 A#4 A4:.75 G4:.25 F4:.75 E4:.25 F4 G4:2'},
+{c:'Classical',t:'The Entertainer',by:'Scott Joplin',bpm:90,n:'D4:.5 D#4:.5 E4:.5 C5 E4:.5 C5 E4:.5 C5:3 C5:.5 D5:.5 D#5:.5 E5:.5 C5:.5 D5:.5 E5 B4:.5 D5 C5:2'},
+{c:'Classical',t:'Symphony No. 5 (opening)',by:'Beethoven',bpm:100,n:'R:.5 G4:.5 G4:.5 G4:.5 D#4:2 R:.5 F4:.5 F4:.5 F4:.5 D4:2 R:.5 G4:.5 G4:.5 G4:.5 D#4:2 R:.5 F4:.5 F4:.5 F4:.5 D4:2'},
+{c:'Celebrate',t:'Happy Birthday',by:'Mildred & Patty Hill',bpm:100,n:'G4:.75 G4:.25 A4 G4 C5 B4:2 G4:.75 G4:.25 A4 G4 D5 C5:2 G4:.75 G4:.25 G5 E5 C5 B4 A4:2 F5:.75 F5:.25 E5 C5 D5 C5:3'},
+{c:'Celebrate',t:'The Star-Spangled Banner',by:'John Stafford Smith',bpm:90,n:'G4:.75 E4:.25 C4 E4 G4 C5:2 E5:.75 D5:.25 C5 E4 F#4 G4:2 G4:.5 G4:.5 E5:1.5 D5:.5 C5 B4:2 A4:.75 B4:.25 C5 C5 G4 E4 C4:2'}
 ];
+const EXTRA=[
+['Kids','Bingo'],['Kids','The Muffin Man'],['Kids','Hickory Dickory Dock'],['Kids','Humpty Dumpty'],['Kids','Rock-a-bye Baby'],['Kids','Hush, Little Baby'],['Kids','Ring Around the Rosie'],['Kids','The Farmer in the Dell'],['Kids','Pat-a-Cake'],['Kids','Little Bo Peep'],['Kids','Alouette'],
+['Holiday','Away in a Manger'],['Holiday','O Come, All Ye Faithful'],['Holiday','The First Noel'],['Holiday','Hark! The Herald Angels Sing'],['Holiday','O Little Town of Bethlehem'],['Holiday','Angels We Have Heard on High'],['Holiday','God Rest Ye Merry, Gentlemen'],['Holiday','Up on the Housetop'],['Holiday','Jolly Old Saint Nicholas'],['Holiday','O Holy Night'],['Holiday','Carol of the Bells (melody)'],['Holiday','It Came Upon the Midnight Clear'],['Holiday','Coventry Carol'],
+['Folk','Scarborough Fair'],['Folk','Danny Boy (Londonderry Air)'],['Folk','Home on the Range'],['Folk','Red River Valley'],['Folk','Shenandoah'],['Folk','Oh My Darling, Clementine'],['Folk','My Bonnie Lies Over the Ocean'],['Folk','She’ll Be Coming Round the Mountain'],['Folk','Down in the Valley'],['Folk','Beautiful Dreamer'],['Folk','Aura Lee'],['Folk','Santa Lucia'],['Folk','O Sole Mio'],['Folk','Funiculì, Funiculà'],['Folk','Cielito Lindo'],['Folk','La Cucaracha'],['Folk','Kalinka'],['Folk','Arirang'],['Folk','Hava Nagila'],['Folk','Daisy Bell (Bicycle Built for Two)'],['Folk','Take Me Out to the Ball Game'],['Folk','When Johnny Comes Marching Home'],['Folk','The Water Is Wide'],['Folk','Simple Gifts'],
+['Faith','Swing Low, Sweet Chariot'],['Faith','Down by the Riverside'],['Faith','Be Thou My Vision'],['Faith','Holy, Holy, Holy'],['Faith','Rock of Ages'],['Faith','Abide with Me'],['Faith','It Is Well with My Soul'],['Faith','Nearer, My God, to Thee'],['Faith','What a Friend We Have in Jesus'],['Faith','Battle Hymn of the Republic'],['Faith','Jesu, Joy of Man’s Desiring'],
+['Classical','Moonlight Sonata (first movement)'],['Classical','Clair de Lune (opening)'],['Classical','Gymnopédie No. 1'],['Classical','Nocturne Op. 9 No. 2 (Chopin)'],['Classical','Prelude in E minor (Chopin)'],['Classical','Swan Lake (main theme)'],['Classical','Dance of the Sugar Plum Fairy'],['Classical','Habanera (Carmen)'],['Classical','Toreador Song (Carmen)'],['Classical','William Tell Overture (finale)'],['Classical','Hallelujah Chorus'],['Classical','Air on the G String'],['Classical','Spring (Vivaldi)'],['Classical','Largo (New World Symphony)'],['Classical','Radetzky March'],['Classical','Maple Leaf Rag (opening)'],['Classical','Pomp and Circumstance March No. 1'],['Classical','La donna è mobile'],['Classical','Brindisi (La Traviata)'],['Classical','Hungarian Dance No. 5'],['Classical','Träumerei (Schumann)'],['Classical','Minuet in G (Beethoven)'],['Classical','Gavotte (Gossec)'],['Classical','Humoresque (Dvořák)'],['Classical','Funeral March of a Marionette'],
+['Celebrate','For He’s a Jolly Good Fellow'],['Celebrate','America the Beautiful'],['Celebrate','My Country, ’Tis of Thee'],['Celebrate','Pomp and Circumstance (graduation)'],['Celebrate','Wedding March (Mendelssohn)'],['Celebrate','Shine On, Harvest Moon'],['Celebrate','In the Good Old Summertime']
+].map(([c,t])=>({c,t,make:true}));
 
 const store={get(k,d){try{const v=localStorage.getItem('noteRain.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('noteRain.'+k,JSON.stringify(v))}catch(e){}}};
 const opt=Object.assign({octave:true,letters:true,tapSound:true,speed:1,sens:.6},store.get('opt',{}));
@@ -334,6 +412,7 @@ function showStart(){
   reset();$('#done').hidden=true;$('#start').hidden=false;
   $('#sTitle').textContent=song.t;
   $('#sMeta').textContent=`${song.by?song.by+' · ':''}${notes.length} notes`;
+  const pl=$('#pianoLink');pl.hidden=!isClaude;pl.href=HOST+'#song='+encodeURIComponent(JSON.stringify({t:song.t,by:song.by||'',bpm:bpm,n:song.n}));
   $('#sDots').innerHTML=notes.slice(0,8).map(n=>`<i style="background:${COLS[pc(n.m)]}"></i>`).join('');
 }
 async function begin(demo){
@@ -437,18 +516,42 @@ cv.addEventListener('pointerdown',async e=>{
 
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
+const HOST='https://rupayan152.github.io/gift-notes-site/note-rain/',ART='https://claude.ai/artifact/5TmXrcQ6G5pnvwyimUxDC4';
+const isClaude=!!(window.claude&&window.claude.use);
+const slug=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const SPARK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>';
+let cat='All';
 function card(s,i,src){
+  if(src==='x')return `<button class="song make" data-src="x" data-i="${i}"><span class="mk">${SPARK}Claude writes it</span><b>${esc(s.t)}</b><small>${esc(s.c)}</small></button>`;
   const ns=parseSeq(s.n).slice(0,7),l=s.lvl||lvlOf(s.n),on=song&&song.t===s.t&&song.n===s.n;
   return `<button class="song${on?' on':''}" data-src="${src}" data-i="${i}"><span class="dots">${ns.map(n=>`<i style="background:${COLS[pc(n.m)]}"></i>`).join('')}</span><b>${esc(s.t)}</b><small>${esc(s.by||'')}${s.by?' · ':''}${['Easy','Medium','Tricky'][l-1]}</small></button>`;
 }
+const CATS=['All','Kids','Holiday','Folk','Faith','Classical','Celebrate'];
 function renderLists(){
-  $('#list').innerHTML=SONGS.map((s,i)=>card(s,i,'c')).join('');
+  $('#cats').innerHTML=CATS.map(c=>`<button data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+  const q=($('#find').value||'').trim().toLowerCase();
+  const ok=s=>(q||cat==='All'||s.c===cat)&&(!q||s.t.toLowerCase().includes(q)||(s.by||'').toLowerCase().includes(q));
+  const have=new Set(mine.map(m=>slug(m.t)));
+  const ready=SONGS.map((s,i)=>[s,i]).filter(([s])=>ok(s)).map(([s,i])=>card(s,i,'c'));
+  const make=EXTRA.map((s,i)=>[s,i]).filter(([s])=>ok(s)&&!have.has(slug(s.t))).map(([s,i])=>card(s,i,'x'));
+  $('#list').innerHTML=ready.concat(make).join('')||'<p class="muted">No songs match. Try another word.</p>';
   $('#mineWrap').hidden=!mine.length;$('#mineList').innerHTML=mine.map((s,i)=>card(s,i,'m')).join('');
 }
+$('#find').oninput=renderLists;
+$('#cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;renderLists()}};
 document.addEventListener('click',e=>{
   const b=e.target.closest('.song');if(!b)return;
-  const s=(b.dataset.src==='m'?mine:SONGS)[+b.dataset.i];if(s){closeSheets();setSong(s)}
+  const i=+b.dataset.i;
+  if(b.dataset.src==='x'){const x=EXTRA[i];if(x)makeSong(x.t);return}
+  const s=(b.dataset.src==='m'?mine:SONGS)[i];if(s){closeSheets();setSong(s)}
 });
+function makeSong(title){
+  if(sample){closeSheets();generate(title,true);return}
+  closeSheets();$('#start').hidden=true;
+  $('#handT').textContent=title;$('#handGo').href=ART+'#make-'+slug(title);$('#hand').hidden=false;
+}
+$('#handX').onclick=()=>{$('#hand').hidden=true;showStart()};
+$('#handGo').addEventListener('click',()=>setTimeout(()=>{$('#hand').hidden=true;showStart()},400));
 function addMine(s){mine=[s,...mine.filter(x=>x.t!==s.t)].slice(0,20);store.set('mine',mine)}
 
 let openSheet=null;
@@ -498,36 +601,56 @@ Return JSON only, one of:
 {"error":"...","suggestions":["...","...","..."]}
 
 Note format: pitch letter, optional # for sharp, octave number (C4 is middle C), then a colon and the length in beats (1 = quarter, 0.5 = eighth, 2 = half, 1.5 = dotted quarter). R is a rest.`}
-async function ask(q){
+let genCtl=null;
+async function generate(q,fromLib){
   if(!sample||!q)return;
-  const btn=$('#askGo');btn.disabled=true;$('#askMsg').textContent='Writing out “'+q+'”…';$('#sugg').innerHTML='';
+  genCtl=new AbortController();
+  $('#start').hidden=true;$('#done').hidden=true;$('#compT').textContent=q;$('#comp').hidden=false;
+  const btn=$('#askGo');btn.disabled=true;$('#sugg').innerHTML='';
   try{
-    const v=await sample.json(askPrompt(q),{modelTier:'default'});
+    const v=await sample.json(askPrompt(q),{modelTier:'default',signal:genCtl.signal});
     if(v&&v.error){
+      $('#comp').hidden=true;showStart();open('#sheet');
       $('#askMsg').textContent=String(v.error);
       const sg=Array.isArray(v.suggestions)?v.suggestions.slice(0,4).map(String):[];
       $('#sugg').innerHTML=sg.map(x=>`<button data-q="${esc(x)}">${esc(x)}</button>`).join('');
     }else if(v&&v.notes&&parseSeq(String(v.notes)).length>=4){
-      const s={t:String(v.title||q).slice(0,60),by:String(v.by||'').slice(0,40),bpm:Math.min(160,Math.max(50,+v.bpm||96)),n:String(v.notes)};
-      s.lvl=lvlOf(s.n);addMine(s);$('#askMsg').textContent='';$('#q').value='';closeSheets();setSong(s);
+      const s={t:String(fromLib?q:(v.title||q)).slice(0,60),by:String(v.by||'').slice(0,40),bpm:Math.min(160,Math.max(50,+v.bpm||96)),n:String(v.notes)};
+      s.lvl=lvlOf(s.n);addMine(s);$('#askMsg').textContent='';$('#q').value='';$('#comp').hidden=true;setSong(s);
     }else throw new Error('bad');
   }catch(err){
+    $('#comp').hidden=true;showStart();
     const c=err&&err.code;
-    $('#askMsg').textContent=c==='not_granted'?'Asking Claude isn’t allowed here. Pick a classic below.':c==='rate_limited'?'Lots of asks just now. Try again in a minute.':'Couldn’t write that one. Try another song name.';
-  }finally{btn.disabled=false}
+    if(err&&err.name==='AbortError')return;
+    toast(c==='not_granted'?'Claude wasn’t allowed to write songs here.':c==='rate_limited'?'Lots of songs asked for just now. Try again in a minute.':'Couldn’t write that one. Try again or pick another song.');
+  }finally{btn.disabled=false;genCtl=null}
 }
+$('#compX').onclick=()=>{if(genCtl)genCtl.abort();$('#comp').hidden=true;showStart()};
+function ask(q){if(q)generate(q,false)}
 $('#ask').addEventListener('submit',e=>{e.preventDefault();ask($('#q').value.trim())});
 $('#sugg').onclick=e=>{const b=e.target.closest('button');if(b){$('#q').value=b.dataset.q;ask(b.dataset.q)}};
 
 (async()=>{try{if(window.claude&&window.claude.use){sample=await window.claude.use('sample')}}catch(e){sample=null}
-  if(sample){$('#ask').hidden=false;$('#askMsg').textContent='Any traditional, folk or classical tune works.'}
+  if(sample){$('#ask').hidden=false;$('#askMsg').textContent='Any traditional, folk or classical tune works.';
+    const h=location.hash.replace(/^#/,'');
+    if(h.startsWith('make-')){const x=EXTRA.find(e=>slug(e.t)===h.slice(5));if(x)generate(x.t,true)}
+  }
 })();
-if(!(window.claude&&window.claude.use)){$('#askMsg').textContent='Ask Claude in chat for a song code, then paste it at the bottom.';}
+if(!(window.claude&&window.claude.use)){$('#askMsg').textContent='Tap any song. Ones marked \u201cClaude writes it\u201d get written out for you on the spot.';}
 if(inFrame&&!/github\.io$/.test(location.hostname))$('#tipTxt').innerHTML='Claude blocks the mic here. To play your real piano, <a href="https://rupayan152.github.io/gift-notes-site/note-rain/" target="_blank" rel="noopener" style="color:#7ee2b8;font-weight:800">open Note Rain in your browser</a>.';
 
 syncOpt();
+function fromHash(){
+  const h=location.hash;if(!h.startsWith('#song='))return false;
+  try{const j=JSON.parse(decodeURIComponent(h.slice(6)));
+    const s={t:String(j.t||'My song').slice(0,60),by:String(j.by||'').slice(0,40),bpm:+j.bpm||100,n:String(j.n||'')};
+    if(!parseSeq(s.n).length)return false;s.lvl=lvlOf(s.n);addMine(s);
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    setSong(s);toast('“'+s.t+'” is ready. Tap Play and play along on your piano.');return true}catch(e){return false}
+}
+window.addEventListener('hashchange',fromHash);
 const prev=store.get('last',null);
-if(!(prev&&prev.n&&setSong(prev)))setSong(SONGS[0]);
+if(!fromHash()&&!(prev&&prev.n&&setSong(prev)))setSong(SONGS[0]);
 requestAnimationFrame(frame);
 }
 </script>
