@@ -121,6 +121,16 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
       <div class="btns"><a class="big" id="handGo" href="#" target="_blank" rel="noopener">Have Claude write it</a><button class="ghost" id="handX">Not now</button></div>
     </div>
   </div>
+  <div id="recBar" hidden><span class="dotRec"></span><div id="recInfo">Recording<small>Play your melody</small></div><button id="recUndo">Undo</button><button id="recStop">Done</button></div>
+  <div id="recSave" class="ov" hidden>
+    <div class="card">
+      <div class="dots" id="rsDots"></div>
+      <h2>Name your song</h2>
+      <p class="muted" id="rsMeta"></p>
+      <input id="rsName" class="nameIn" placeholder="My song" maxlength="60" autocomplete="off">
+      <div class="btns"><button class="big" id="rsSave">Save song</button><div class="row2"><button class="ghost" id="rsMore">Keep recording</button><button class="ghost" id="rsDrop">Throw away</button></div></div>
+    </div>
+  </div>
   <div id="toast" class="toast" hidden></div>
 </main>
 </div>
@@ -148,6 +158,16 @@ header{display:flex;align-items:center;gap:8px;padding:8px 12px;flex:none}
 .song small{color:var(--dim);font-size:13px}
 .song.on{border-color:var(--pink)}
 details{margin-top:20px}
+.recBtn{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px 16px;border-radius:18px;background:rgba(255,143,171,.12);border:1.5px solid rgba(255,143,171,.5);margin-bottom:14px}
+.recBtn b{display:block;font:600 18px Fredoka,sans-serif}.recBtn small{color:var(--soft);font-size:13px}
+.dotRec{width:18px;height:18px;border-radius:9px;background:#ff6b81;flex:none;box-shadow:0 0 0 5px rgba(255,107,129,.25)}
+#recBar{position:absolute;left:12px;right:12px;top:48px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;background:rgba(18,12,36,.85);border:1.5px solid rgba(255,107,129,.6)}
+#recBar .dotRec{animation:pulse 1.2s ease-in-out infinite;width:14px;height:14px}
+@keyframes pulse{50%{opacity:.35}}
+#recInfo{flex:1;font-weight:800;font-size:14px;line-height:1.25}#recInfo small{display:block;color:var(--dim);font-weight:700}
+#recBar button{height:40px;padding:0 14px;border-radius:20px;font-weight:800;font-size:14px;border:1.5px solid var(--line)}
+#recStop{background:#ff6b81;border-color:#ff6b81!important;color:#2b1846}
+.nameIn{width:100%;height:48px;border-radius:24px;border:1.5px solid var(--line);background:#160f2d;color:var(--ink);font:700 16px Nunito,sans-serif;padding:0 18px;margin-top:14px;text-align:center}
 .find{width:100%;height:46px;border-radius:23px;border:1.5px solid var(--line);background:#160f2d;color:var(--ink);font:700 16px Nunito,sans-serif;padding:0 18px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:none}
 .cats button{flex:none;height:38px;padding:0 15px;border-radius:19px;border:1.5px solid var(--line);font-size:14px;font-weight:800;color:var(--soft)}
@@ -176,6 +196,7 @@ input[type=range]{width:140px;accent-color:var(--pink);height:32px}
 <section id="sheet" class="sheet" hidden aria-label="Songbook">
   <div class="grab"></div>
   <div class="shead"><h2>Songbook</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button class="recBtn" id="recOpen"><span class="dotRec"></span><span><b>Record your own song</b><small>Play a melody on your piano and Note Rain turns it into falling notes</small></span></button>
   <form id="ask" class="ask" hidden><input id="q" placeholder="Ask for a song, e.g. Greensleeves" autocomplete="off" enterkeyhint="go"><button id="askGo">Ask</button></form>
   <p id="askMsg" class="muted"></p>
   <div id="sugg" class="sugg"></div>
@@ -286,7 +307,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
 let W=0,H=0,kbH=150,hitY=400,ppb=60,keys={},whites=[];
 let song=null,notes=[],idx=0,t=0,mode='idle',waiting=false,wrong=0,streak=0,best=0,lastEnd=0,bpm=100,startedAt=0;
 let lo=60,hi=83;
-const flashes=new Map();let parts=[],floats=[];
+const flashes=new Map();let parts=[],floats=[],rec=[];
 const sky=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+.4,p:Math.random()*6.3}));
 
 function layout(){
@@ -317,7 +338,15 @@ function draw(now){
   if(nx&&live&&keys[nx.m]){const k=keys[nx.m];const lg=ctx.createLinearGradient(0,hitY*.2,0,hitY);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,rgba(COLS[pc(nx.m)],.16+.08*Math.sin(now/220)));ctx.fillStyle=lg;ctx.fillRect(k.x,0,k.w,hitY)}
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,hitY);ctx.clip();
   ctx.textAlign='center';ctx.textBaseline='bottom';
-  for(let i=0;i<notes.length;i++){
+  if(mode==='rec'){
+    const ns=now/1000;
+    for(const r of rec){const k=keys[r.m];if(!k)continue;const age=ns-r.at;const yb=hitY-age*110;if(yb<-40)continue;
+      const c=COLS[pc(r.m)],pad=k.b?1.5:Math.max(2,k.w*.1),w=k.w-pad*2,x=k.x+pad,h=34;
+      ctx.globalAlpha=Math.max(0,Math.min(1,yb/hitY*1.4));ctx.shadowColor=c;ctx.shadowBlur=12;ctx.fillStyle=c;rr(x,yb-h,w,h,Math.min(w/2,10));ctx.fill();ctx.shadowBlur=0;
+      if(opt.letters&&w>=11){ctx.fillStyle='#2b1846';ctx.font=`700 ${Math.round(Math.min(15,w*.55))}px Fredoka,sans-serif`;ctx.fillText(NAMES[pc(r.m)],x+w/2,yb-4)}}
+    ctx.globalAlpha=1;
+  }
+  for(let i=0;i<notes.length&&mode!=='rec';i++){
     const n=notes[i],k=keys[n.m];if(!k)continue;
     const yb=hitY-(n.s-t)*ppb;if(yb<-20)break;
     const h=Math.max(14,n.d*ppb-6),yt=yb-h;if(yt>hitY)continue;
@@ -374,6 +403,7 @@ function hit(i,auto){
 }
 
 function tryNote(m,src){
+  if(mode==='rec'){rec.push({m,at:performance.now()/1000});flash(m,COLS[pc(m)],260);burst(m);updRec();return}
   if(mode!=='play'){if(src==='tap')flash(m,COLS[pc(m)]);return}
   const n=notes[idx];if(!n){if(src==='tap')flash(m,COLS[pc(m)]);return}
   const ahead=n.s-t,ok=m===n.m||(opt.octave&&(m-n.m)%12===0);
@@ -407,7 +437,7 @@ function setSong(s){
   $('#songName').textContent=s.t;
   layout();reset();showStart();renderLists();return true;
 }
-function reset(){idx=0;t=-2.5;wrong=0;streak=0;best=0;waiting=false;mode='idle';notes.forEach(n=>{n.hit=false});parts=[];floats=[];setBar();setCue()}
+function reset(){$('#recBar').hidden=true;idx=0;t=-2.5;wrong=0;streak=0;best=0;waiting=false;mode='idle';notes.forEach(n=>{n.hit=false});parts=[];floats=[];setBar();setCue()}
 function showStart(){
   reset();$('#done').hidden=true;$('#start').hidden=false;
   $('#sTitle').textContent=song.t;
@@ -588,6 +618,33 @@ function parseCode(txt){
 }
 $('#codeGo').onclick=()=>{const s=parseCode($('#code').value);if(s&&parseSeq(s.n).length){s.lvl=lvlOf(s.n);addMine(s);closeSheets();setSong(s);$('#code').value=''}else toast('That code has no notes I can read. Try: C4 D4 E4:2')};
 
+function updRec(){const r=rec[rec.length-1];$('#recInfo').innerHTML=`Recording · ${rec.length} note${rec.length===1?'':'s'}<small>${r?'Last: '+nm(r.m):(micState==='on'?'Play your melody on the piano':'Tap the keys to record')}</small>`}
+async function startRec(keep){
+  closeSheets();$('#start').hidden=true;$('#done').hidden=true;$('#recSave').hidden=true;
+  await ensureAudio();if(micState!=='on')await startMic();
+  if(!keep)rec=[];lo=48;hi=83;layout();mode='rec';waiting=false;setCue();$('#recBar').hidden=false;updRec();wake();
+}
+function recToSong(){
+  const iois=[];for(let i=0;i<rec.length-1;i++)iois.push(rec[i+1].at-rec[i].at);
+  const srt=iois.filter(x=>x>.08).sort((a,b)=>a-b);const med=srt.length?srt[Math.floor(srt.length/2)]:.6;
+  const beat=Math.min(1.2,Math.max(.43,med)),q=x=>Math.max(.25,Math.min(4,Math.round(x/beat*4)/4));
+  return{bpm:Math.round(60/beat),n:rec.map((r,i)=>nm(r.m)+':'+(i<rec.length-1?q(iois[i]):2)).join(' ')};
+}
+$('#recOpen').onclick=()=>startRec(false);
+$('#recUndo').onclick=()=>{rec.pop();updRec()};
+$('#recStop').onclick=()=>{
+  if(rec.length<3){toast('Play at least 3 notes first.');return}
+  mode='idle';sleep();$('#recBar').hidden=true;
+  $('#rsDots').innerHTML=rec.slice(0,8).map(r=>`<i style="background:${COLS[pc(r.m)]}"></i>`).join('');
+  $('#rsMeta').textContent=rec.length+' notes recorded';$('#rsName').value='';$('#recSave').hidden=false;
+};
+$('#rsMore').onclick=()=>startRec(true);
+$('#rsDrop').onclick=()=>{rec=[];$('#recSave').hidden=true;showStart()};
+$('#rsSave').onclick=()=>{
+  const r=recToSong(),t=($('#rsName').value.trim()||'My song').slice(0,60);
+  const s={t,by:'Recorded by you',bpm:r.bpm,n:r.n};s.lvl=lvlOf(s.n);
+  mine=[s,...mine.filter(x=>x.t!==t)].slice(0,40);store.set('mine',mine);rec=[];$('#recSave').hidden=true;setSong(s);toast('Saved to Your songs.');
+};
 let sample=null;
 function askPrompt(q){return `You write melodies for a beginner piano play-along app. The player asked for: """${q.slice(0,200)}"""
 
